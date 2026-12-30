@@ -5,7 +5,7 @@ public final class FixedByteUtils {
 
     private static final Charset MS932 = Charset.forName("MS932");
 
-    public static byte[] toFixedBytes(String src, int maxBytes, boolean withShift) {
+    public static byte[] toFixedBytes(String src, int maxBytes) {
         byte[] out = new byte[maxBytes];
         Arrays.fill(out, (byte) 0x20);
         if (src == null) return out;
@@ -15,19 +15,15 @@ public final class FixedByteUtils {
         for (int i = 0; i < src.length() && pos < maxBytes; i++) {
             char c = src.charAt(i);
             if (c < 0x80) {
-                if (withShift && inFull) { out[pos++] = 0x0F; inFull = false; }
+                if (inFull) { out[pos++] = 0x0F; inFull = false; }
                 if (pos < maxBytes) out[pos++] = (byte) c;
                 continue;
             }
             byte[] b = String.valueOf(c).getBytes(MS932);
-            if (withShift && (b.length > 1) != inFull) {
-                out[pos++] = (byte) ((inFull = !inFull) ? 0x0E : 0x0F);
-            }
-            for (int j = 0; j < b.length && pos < maxBytes; j++) {
-                out[pos++] = b[j];
-            }
+            if ((b.length > 1) != inFull) out[pos++] = (byte) ((inFull = !inFull) ? 0x0E : 0x0F);
+            for (int j = 0; j < b.length && pos < maxBytes; j++) out[pos++] = b[j];
         }
-        if (withShift && inFull && pos < maxBytes) out[pos] = 0x0F;
+        if (inFull && pos < maxBytes) out[pos] = 0x0F;
         return out;
     }
 
@@ -42,15 +38,5 @@ public final class FixedByteUtils {
             if (idx < i + step) return step == 2 && b == 0x81 && buf[i + 1] == 0x40;
         }
         return false;
-    }
-}
-
-
-byte[] buf = FixedByteUtils.toFixedBytes(input, 13, true);
-for (int i = 0; i < buf.length; i++) {
-    if (FixedByteUtils.isSpaceAt(buf, i)) {
-        // nhánh = SPACE
-    } else {
-        int b = buf[i] & 0xFF; // nhánh khác SPACE
     }
 }
